@@ -1,0 +1,40 @@
+plugins { id 'com.android.application' }
+def signer = System.getenv("SPARK_CERT")
+def ks = System.getenv("SPARK_KEY")
+android {
+    namespace "com.falconova.spark"
+    compileSdk 35
+    defaultConfig {
+        applicationId "com.falconova.spark"
+        minSdk 26
+        targetSdk 35
+        versionCode 9
+        versionName "0.3.2"
+        buildConfigField 'String', 'CERT', '"'+(signer ?: 'UNSIGNED')+'"'
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        pilot {
+            if (ks) {
+                storeFile file(ks)
+                keyAlias 'spark'
+                keyPassword System.getenv('SPARK_PASS')
+                storePassword System.getenv('SPARK_PASS')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig signingConfigs.pilot
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'rules.pro'
+        }
+        debug { applicationIdSuffix '.dev' }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    packaging { jniLibs { useLegacyPackaging true; keepDebugSymbols += ['**/*.so'] } }
+}
+tasks.whenTaskAdded { item ->
+    if (item.name == 'assembleRelease') item.doFirst { if (!ks || !signer) throw new GradleException("Run build.ps1 to sign Spark.") }
+}
