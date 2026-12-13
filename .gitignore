@@ -33,3 +33,4 @@ local.properties
 *.der
 mpin.bin
 **/no_backup/
+.venv/
