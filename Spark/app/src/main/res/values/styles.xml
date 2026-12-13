@@ -1,0 +1,7 @@
+<resources>
+<style name="SparkTheme" parent="android:style/Theme.Material.NoActionBar">
+<item name="android:fontFamily">sans</item><item name="android:colorAccent">#8af2db</item>
+<item name="android:windowBackground">#091122</item><item name="android:statusBarColor">@android:color/transparent</item>
+<item name="android:navigationBarColor">@android:color/transparent</item>
+<item name="android:windowActionModeOverlay">true</item>
+</style></resources>
