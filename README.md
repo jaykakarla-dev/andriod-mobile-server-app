@@ -11,6 +11,23 @@ Run an Ubuntu virtual machine inside an Android app. Choose a Linux console, add
 
 [Choose a profile](#choose-a-profile) · [Install](#install-and-start) · [Architecture](#how-spark-works) · [Troubleshooting](#when-a-step-stops) · [Recovery](#shutdown-and-recovery) · [Code map](#repository-map)
 
+## Why we built Spark
+
+The starting point was a laptop running an Ubuntu server with Docker and Dokploy. We wanted to give a spare Android phone the same basic role for local experiments, without replacing Android or keeping a second computer running. Spark brings the setup steps, resource checks, terminal and shutdown controls into one app.
+
+**A practical example.** Imagine you want to test a small API away from your laptop. Choose Ubuntu + Docker, start the guest, open Terminal and check the container engine. You can run a test workload once its image and dependencies are available. The bundled archives cover Spark’s own stack. Your project images, source code and external services may still need a network connection.
+
+| Your goal | Where to begin | What to expect |
+|---|---|---|
+| Learn Linux or try a shell script | Ubuntu | Work in a private Linux filesystem inside the app. |
+| Test a local service or database | Ubuntu + Docker | Use the guest terminal to manage your own containers and volumes. |
+| Explore deployment through a web UI | Full stack | Try the local Dokploy panel after its health check succeeds. This path is experimental. |
+| Check an old phone before setting up a server | Engine check | Test the VM engine and inspect available RAM, storage and heat before committing space. |
+
+Spark is designed for **local development, learning and disposable test projects**. A phone can throttle, suspend an app, run out of space or lose power. For customer workloads, validate availability, backups, recovery and network security independently.
+
+[View the device check](docs/images/dashboard.png) · [See the session timeline](docs/images/timeline.png) · [See the running panel](docs/images/online.png) · [Open the architecture diagram](docs/images/architecture.svg)
+
 ## Choose a profile
 
 | Profile | What it starts | Minimum guest RAM | Minimum new disk | Example free storage¹ |
@@ -53,7 +70,7 @@ The first screenshot is the signed build. The other two are development examples
 
 ### 2. Spark prepares a private Linux machine
 
-[Engine](Spark/app/src/main/java/com/falconova/spark/Engine.java) owns the foreground service and starts QEMU using software emulation. It prepares an ARM64 guest with UEFI firmware, a writable QCOW2 disk, read-only setup media and an optional swap disk. The SQLite files, database volumes and other files a user creates inside the guest consume real phone storage as the disk grows.
+[Engine](Spark/app/src/main/java/com/falconova/spark/Engine.java) owns the foreground service and starts QEMU using software emulation. It prepares an ARM64 guest with UEFI firmware, a writable QCOW2 disk, read-only setup media and an optional swap disk. The databases, container volumes and other files a user creates inside the guest consume real phone storage as the disk grows.
 
 The guest has its own Linux kernel. Docker runs inside that guest. Spark does not require flashing Android, unlocking the bootloader or rooting the phone. Performance depends heavily on the device and the workload.
 
@@ -98,11 +115,39 @@ sequenceDiagram
     end
 ```
 
+### What the status indicators mean
+
+| Indicator | Evidence Spark uses | What still needs checking |
+|---|---|---|
+| Ubuntu ✓ | Ubuntu startup marker or an available guest shell | The selected container services may still be installing. |
+| Docker ✓ | The guest confirms that the daemon answers | An image can still be importing or a task can be restarting. |
+| Dokploy ✓ | A local HTTP check returned a supported success or redirect | Check registration, authentication and an actual deployment separately. |
+
 ### First-time registration on the test server
 
 The registration form below came from the earlier offline emulator after manual recovery. No credentials were submitted. [Read the timeline and limitations](docs/TESTING.md).
 
-![Dokploy first administrator registration screen from the pilot](docs/images/registration.png)
+<table>
+<tr><th width="34%">Spark Live</th><th width="66%">First administrator setup</th></tr>
+<tr><td><img src="docs/images/online.png" alt="Panel online with three verified components on the earlier emulator"></td><td><img src="docs/images/registration.png" alt="Dokploy registration form served by the test guest"></td></tr>
+</table>
+
+[View the full Spark screen](docs/images/online.png) · [View the registration form](docs/images/registration.png)
+
+The address in the screenshot is specific to the test VM. Use **Open Dokploy** on your device. Do not copy the example address to another phone.
+
+### Where the data lives
+
+| Object | Purpose | Lifetime |
+|---|---|---|
+| `assets/offline/ubuntu.img` | Verified Ubuntu base used to create the writable guest | Part of the installed APK |
+| `assets/offline/server.iso` | Read-only packages and image archives mapped from the aligned APK | Part of the installed APK |
+| `system.qcow2` | Working Linux disk with installed packages, container volumes and user projects | Persists across normal stops and in-place updates |
+| `restore.point` and `restore-*.qcow2` | Saved configuration and verified recovery copy | Private to this installation |
+| `system.before-restore.qcow2` | Preserved working disk when restoring over an existing server | Kept separately for recovery |
+| `mpin.bin` and Android Keystore | Authenticated lock record and its device-bound verification key | Private to the application identity |
+
+The media reader checks alignment, boundaries and the APK location. It maps only the read-only range for the server ISO, avoiding a second complete ISO copy. The writable guest still needs free space.
 
 ## When a step stops
 
@@ -146,7 +191,7 @@ flowchart TD
 
 Spark uses Android Keystore and a derived MPIN verifier. Five wrong attempts start a one-minute cooldown. The interface locks when you leave it. The browser session, guest console and Docker data have separate security implications. Avoid entering secrets in a recorded console.
 
-Notifications show progress and interruptions. The pilot requests network access, a foreground service, wake lock and boot events. On older Android versions the optional preparation step can ask Android to release selected idle apps. Spark requests no GPS, contacts or shared media permission. The thermal indicator measures Android thermal load, not a percentage of maximum degrees Celsius.
+Notifications show progress and interruptions. The pilot requests network access, a foreground service, wake lock and boot events. On older Android versions the optional preparation step can ask Android to release selected idle apps. Spark requests no GPS, contacts or shared media permission. The thermal indicator reports Android thermal load. It does not represent a percentage of a Celsius maximum.
 
 ## Repository map
 
@@ -157,6 +202,47 @@ Notifications show progress and interruptions. The pilot requests network access
 | [Tooling](Spark/tooling) | Native package lock, image verification, seed generation and offline packaging |
 | [JVM checks](Spark/app/src/test/java/com/falconova/spark) | Host policy, disk guard, restore, vault, panel and thermal regression tests |
 | [Build guide](docs/BUILD.md) · [Test evidence](docs/TESTING.md) | Rebuild instructions, measured stages, limits and acceptance checklist |
+
+### Source structure
+
+```text
+.
+├── README.md
+├── Spark/
+│   ├── app/src/main/
+│   │   ├── AndroidManifest.xml
+│   │   ├── java/com/falconova/spark/
+│   │   │   ├── MainActivity.java · Art.java        Screens and animation
+│   │   │   ├── SparkGate.java · PinVault.java       Local identity and lock
+│   │   │   ├── Engine.java · Host.java              VM and resource checks
+│   │   │   ├── ThermalGuard.java · Resume.java      Heat and restart decisions
+│   │   │   ├── DiskGuard.java · RestorePoint.java   Integrity and recovery
+│   │   │   ├── LocalMedia.java · SwapDisk.java      Guest storage
+│   │   │   └── PanelHealth.java · CrashRecord.java  Service and app alerts
+│   │   └── res/                                    Branding and Android resources
+│   ├── app/src/test/                               Six JVM regression suites
+│   ├── tooling/                                    Package verification and guest setup
+│   ├── gradle/wrapper/                             Pinned Gradle bootstrap
+│   ├── build.ps1                                   Signed Windows build
+│   └── test.ps1                                    Run policy checks
+└── docs/
+    ├── BUILD.md
+    ├── TESTING.md
+    ├── Spark-Offline.apk.sha256
+    └── images/                                     Diagrams and captured screens
+```
+
+### Permissions and operating limits
+
+| Capability | Reason |
+|---|---|
+| Notifications and foreground service | Keep the active guest visible and report setup, availability and shutdown. |
+| Wake lock | Keep the CPU available for the running VM. The heat guard can release it. |
+| Internet and network state | Reach the local web panel, pass resolver settings to the guest and support networked workloads. Offline installation does not guarantee offline access to third-party services. |
+| Boot completed | Consider resuming an eligible server after unlock. Spark limits attempts to three in a 30-minute window. |
+| Optional memory preparation | On supported Android versions before 14, ask Android to reclaim selected idle processes. Other applications may restart. |
+
+The pilot checks a conservative Android thermal signal threshold of 0.30, system heat alerts and a battery reading of 40 °C. These are Spark policy choices. Devices differ in the sensors they expose. An alert stops the server through the shutdown path and disables automatic restart. It cannot physically disconnect a battery.
 
 ### Build and verify
 

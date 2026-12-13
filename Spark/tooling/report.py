@@ -53,7 +53,7 @@ html += row("Signed preview","Installed","Version 0.3.2 opened on the second And
 html += row("Full server test","Earlier build","The first emulator ran the earlier pilot in airplane mode, with one virtual CPU, 3 GiB RAM and 2 GiB swap. The login screen appeared at about 7½ minutes. The console came online at 10:31. Docker setup ran from 10:37 to 19:38, including a manual correction and retry. All times here start at the first server start.","wait")
 html += row("Docker images","Loaded","All 35 layers loaded on the first emulator. Import ran from 00:19:46 to 01:00:17 (40 minutes 31 seconds). Services began starting at 01:00:17. At 02:01:26 Spark began waiting for the panel. The captured timeline shows a further 27 minutes 36 seconds with no confirmed web response. The one-minute setup goal was missed.")
 html += row("Dokploy","Web response" if ready else "Not verified",panel,"ok" if ready else "no")
-html += row("Vivo 1909","Previous build",vivo,"wait")
+html += row("Vivo 1909","In-place update",vivo,"wait")
 html += row("Compatibility","Limited","The smaller emulator had about 1.5 GiB free RAM and 3.1 GiB free storage. Full stack needed 2.4 GiB and 18 GiB with swap off. Android thermal load also crossed the app limit. Preview and Next stay available, while launch is blocked.","wait")
 html += """</table></section><h2>What the user sees</h2><p>The first capture is the signed pilot. The dashboard, navigation and protection examples are from the separate development app on the preview emulator.</p><div class="gallery">"""
 html += shot("thermal-final032","One-time local email and six-digit MPIN setup")

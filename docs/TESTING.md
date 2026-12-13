@@ -36,9 +36,11 @@ All timestamps start at **Start server**. They include retries, manual investiga
 
 At 07:17 IST, about 2 hours 50 minutes into this earlier session, an independent HTTP probe confirmed the panel response. This is a checkpoint, not an exact first-response time. The service had lost availability once. Manual changes on this test machine included extending the health grace period, moving an empty proxy configuration directory, releasing a stale port and increasing the Swarm dispatcher heartbeat to 60 seconds. A fresh APK installation should be tested without these interventions.
 
-The emulator also served the complete registration form with HTTP 200. No account was created.
+The emulator also served the complete registration form with HTTP 200. No account was created. Spark displayed all three checks at 02:52:01 elapsed. This was the earlier VM with manual repairs. The signed 0.3.2 phone build has only passed installation and launch.
 
 ![Registration page on the earlier test VM](images/registration.png)
+
+[View the dashboard with all three checks](images/online.png)
 
 ## What changed after the first test
 
